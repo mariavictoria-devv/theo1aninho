@@ -95,7 +95,18 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;color:var(--ink);line-height:1
 
 /* presença */
 .rsvp{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px;align-items:start}
-#frsvp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rform{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rform .intro{font-size:14px;color:var(--soft)}
+.rform .oi{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15.5px}
+.rform .link{color:var(--muted);font-size:13.5px;text-decoration:underline;text-underline-offset:3px;justify-self:center;padding:4px 0}
+.rform .acomp{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--bg1);border:1px solid var(--line);border-radius:16px;padding:14px}
+.rform .acomp .rot{grid-column:1/-1;font-size:14px;font-weight:600}
+.rform .acomp .rot small{font-weight:400;color:var(--muted)}
+.rform .acomp input{background:#fff}
+.rform.feito .ok{text-align:center;padding:14px 6px 4px}
+.selo-ok{display:inline-flex;align-items:center;gap:6px;background:#e6f2e7;color:#2e6a39;border-radius:8px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.rform.feito h3{font-size:26px;margin-top:12px}
+.rform .rec{font-style:italic}
 .tudo{grid-column:1/-1}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--soft)}
 label.f input,label.f textarea,label.f select{background:var(--field);border-radius:12px;padding:12px 14px;font-size:15px;color:var(--ink);width:100%}
@@ -155,4 +166,4 @@ footer p{white-space:pre-line}
  .grade{grid-template-columns:repeat(2,1fr);gap:10px}
  .barra-topo nav a{padding:8px 10px}
 }
-@media (max-width:420px){#frsvp{grid-template-columns:1fr}.marca{font-size:15px}}
+@media (max-width:420px){.rform,.rform .acomp{grid-template-columns:1fr}.marca{font-size:15px}}

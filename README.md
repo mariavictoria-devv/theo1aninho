@@ -25,3 +25,4 @@ Dois sites ligados ao mesmo banco de dados (o mesmo Supabase do site do casament
 - `assets/theo.png`: foto do Theo (menu, login e topo da lista)
 - `assets/tema.js`: cores e fontes da lista (padrão: cores da festa)
 - `supabase/festa.sql`: tabela do planejamento da festa
+- `supabase/presenca.sql`: confirmação com acompanhantes e entrada por nome + telefone (é o mesmo SQL do site da Rafa; se já rodou lá, não precisa rodar de novo)

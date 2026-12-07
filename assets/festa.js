@@ -218,7 +218,6 @@ function moldura() {
    ${semTabela ? '<div class="aviso">Falta um passo no Supabase: rode o arquivo <b>supabase/festa.sql</b> no SQL Editor. Até lá, o que você digitar fica só neste navegador.</div>' : ''}
    <main id="main"></main>
   </div></div>`;
-  document.getElementById('abrirMenu').onclick = () => document.body.classList.add('menu-aberto');
 }
 function pintarNav() {
   const base = rota.startsWith('presentes') ? (rota === 'presentes' || rota === 'presentes/inicio' ? 'presentes' : rota) : rota.split('/')[0];
@@ -452,6 +451,7 @@ window.addEventListener('hashchange', () => { if (!sess || /=/.test(location.has
 
 document.addEventListener('click', async e => {
   if (e.target.closest('.pz') || e.target.closest('.mdl')) return; // a lista de presentes cuida dos próprios cliques
+  if (e.target.closest('#abrirMenu')) { document.body.classList.add('menu-aberto'); return; }
   if (document.body.classList.contains('menu-aberto') && !e.target.closest('.side')) { document.body.classList.remove('menu-aberto'); return; }
   const b = e.target.closest('[data-a],[data-ciclo],[data-base]'); if (!b) return;
   if (b.dataset.base) { S.cardapioBase = b.dataset.base; salvar(); return render(); }

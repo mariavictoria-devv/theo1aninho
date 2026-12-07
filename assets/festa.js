@@ -1,7 +1,7 @@
 // Sistema de organização da festa: convidados, tarefas, fornecedores, comidas, cronograma,
 // ideias e a lista de presentes. Tudo fica salvo na conta (tabela "festas" no Supabase).
 import { sb } from './config.js';
-import * as PZ from './presentes.js';
+import * as PZ from './presentes.js?v=20261207b';
 import { esc, num, brl, dataLonga, diasAte, toast, copiar, modal, msgErro } from './comum.js';
 
 /* ---------- ícones ---------- */

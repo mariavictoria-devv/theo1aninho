@@ -24,7 +24,8 @@ Dois sites ligados ao mesmo banco de dados (o mesmo Supabase do site do casament
 - `index.html`, `assets/festa.js`, `assets/sistema.css`: sistema da festa
 - `assets/presentes.js`, `assets/presentes.css`: área da lista de presentes dentro do sistema
 - `lista/index.html`, `assets/lista.js`, `assets/lista.css`: site dos convidados
-- `assets/paletas.js`: paletas de cores do sistema (toy story é a padrão). Cada conta escolhe a sua no primeiro acesso, em Ajustes ou no botão de cores do topo
+- `assets/paletas.js`: paletas de cores. Cada festa escolhe a sua ao criar a conta (na tela de entrar) e pode trocar em Ajustes ou no botão de cores do topo. A paleta vale pro sistema e pro site da lista dos convidados
+- `assets/lista.*`, `assets/presentes.*`: mesmo visual e mesmas funções das listas de casamento (rafaedudu / mariaeleo): confirmação com nome e telefone, “eu escolhi”, categorias. Precisa das funções do Supabase que já foram rodadas pra essas listas (`supabase/schema.sql` delas)
 - `assets/theo.png`: foto do Theo (usada só na festa e na lista do Theo; as outras festas enviam a foto em Ajustes)
 - `assets/tema.js`: cores e fontes do site dos convidados (padrão: cores da festa)
 - `supabase/festa.sql`: tabela do planejamento da festa

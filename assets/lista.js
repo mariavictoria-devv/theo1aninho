@@ -1,5 +1,5 @@
 import { sb } from './config.js';
-import { esc, num, brl, safeUrl, dataLonga, diasAte, toast, copiar, modal, msgErro } from './comum.js';
+import { esc, num, brl, safeUrl, dataLonga, diasAte, toast, copiar, modal, msgErro, ordemCat, ordemItens } from './comum.js?v=20261211';
 import { pixCopiaECola, qrSvg } from './pix.js';
 import { aplicarTema } from './tema.js?v=20261211';
 
@@ -35,52 +35,52 @@ async function iniciar() {
   if (location.hash === '#presenca' || location.hash === '#presentes') setTimeout(() => document.querySelector(location.hash)?.scrollIntoView(), 50);
 }
 
+const FOTO_THEO = new URL('theo.png', import.meta.url).href;
+const nomesCasal = c => esc(c).replace(/\s(&amp;|e)\s/i, ' <em>&amp;</em> ');
 const escolhidoTodo = p => p.tipo !== 'vaquinha' && p.escolhidos >= p.quantidade;
 const vaqCompleta = p => p.tipo === 'vaquinha' && Number(p.confirmado) >= Number(p.valor || 0);
-const FOTO_THEO = new URL('theo.png', import.meta.url).href;
-// capa enviada; a lista do Theo continua com a foto dele; senão, a inicial do nome
-const fotoDe = l => safeUrl(l.capa_url) || (/\btheo\b/i.test(l.casal || '') ? FOTO_THEO : '');
-const inicialDe = l => { const t = String(l.casal || l.titulo || '').trim(), m = t.match(/\bd[aeo]s?\s+(\S)/i); return ((m ? m[1] : t.charAt(0)) || '♡').toUpperCase(); };
 
 function desenhar() {
   const l = D.lista, d = diasAte(l.data_evento);
-  const foto = fotoDe(l), ini = esc(inicialDe(l));
+  const quandoTxt = [l.data_evento ? dataLonga(l.data_evento) : '', l.hora].filter(Boolean).join(' · ');
+  const foto = safeUrl(l.capa_url) || (/\btheo\b/i.test(l.casal || '') ? FOTO_THEO : ''); // a lista do Theo usa a foto dele
   const mapa = safeUrl(l.mapa_url) || (l.endereco ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.endereco)}` : '');
-  const nome = esc(l.casal || l.titulo);
+  const mm = String(l.casal || '').match(/\bd[aeo]s?\s+(\S)/i); // "1 aninho da Sofia" -> S
+  const ini = mm ? mm[1].toUpperCase() : (l.casal || '').split(/\s*(?:&|\be\b)\s*/i).map(x => x.trim()[0] || '').join('').toUpperCase().slice(0, 2) || '♡';
+  const tipoTxt = [l.tipo, d !== null && d > 0 ? `faltam ${d} ${d === 1 ? 'dia' : 'dias'}` : ''].filter(Boolean).join(' · ');
   app.innerHTML = `<div class="pagina">
-  <header class="barra-topo">
-   <span class="marca">${foto ? `<img src="${esc(foto)}" alt="">` : `<span class="ini-m">${ini}</span>`}${nome}</span>
-   <nav><a href="#presentes">presentes</a><a href="#presenca">presença</a></nav>
+  <header class="topo-l">
+   <span class="marca">${foto ? `<img src="${esc(foto)}" alt="">` : `<i>${esc(ini)}</i>`}<b>${esc(l.casal || l.titulo)}</b></span>
+   <nav><a href="#presenca">confirmar presença</a><a href="#presentes">lista de presentes</a></nav>
   </header>
 
-  <section class="hero">
-   <div class="faixa"><i></i><i></i><i></i><i></i></div>
-   <div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : `<span class="ini-g">${ini}</span>`}</div>
-   <div class="selos"><span class="selo">${esc(l.tipo)}</span>${d !== null && d > 0 ? `<span class="selo cd">faltam ${d} ${d === 1 ? 'dia' : 'dias'}</span>` : d === 0 ? '<span class="selo cd">é hoje!</span>' : ''}</div>
-   <h1>${nome}</h1>
-   ${l.descricao ? `<p class="boas">${esc(l.descricao)}</p>` : ''}
-   <div class="bts"><a class="btn" href="#presentes">ver a lista de presentes</a><a class="btn claro" href="#presenca">confirmar presença</a></div>
+  <section class="perfil cartao">
+   <div class="avatar">${foto ? `<img src="${esc(foto)}" alt="${esc(l.casal)}">` : `<span>${esc(ini)}</span>`}</div>
+   <h1>${nomesCasal(l.casal || l.titulo)}</h1>
+   ${tipoTxt ? `<p class="tipo">${esc(tipoTxt)}</p>` : ''}
+   ${l.descricao ? `<p class="desc">${esc(l.descricao)}</p>` : ''}
+   <div class="infos">
+    <div class="info"><i>${IC.data}</i><div><small>quando</small><b>${l.data_evento ? esc(dataLonga(l.data_evento)) : 'em breve'}</b></div></div>
+    <div class="info"><i>${IC.hora}</i><div><small>horário</small><b>${esc(l.hora) || 'em breve'}</b></div></div>
+    <div class="info onde"><i>${IC.local}</i><div><small>onde</small><b>${esc(l.local_nome) || 'em breve'}</b>${l.endereco ? `<span class="end">${esc(l.endereco)}</span>` : ''}${mapa ? `<a class="chegar" href="${esc(mapa)}" target="_blank" rel="noopener">como chegar</a>` : ''}</div></div>
+   </div>
   </section>
 
-  <div class="infos">
-   <div class="info"><i class="c1">${IC.data}</i><div><small>quando</small><b>${l.data_evento ? esc(dataLonga(l.data_evento)) : 'em breve'}</b></div></div>
-   <div class="info"><i class="c2">${IC.hora}</i><div><small>horário</small><b>${esc(l.hora) || 'em breve'}</b></div></div>
-   <div class="info"><i class="c3">${IC.local}</i><div><small>onde</small><b>${esc(l.local_nome) || 'em breve'}</b>${l.endereco ? `<span class="end">${esc(l.endereco)}</span>` : ''}${mapa ? `<a class="chegar" href="${esc(mapa)}" target="_blank" rel="noopener">como chegar →</a>` : ''}</div></div>
-  </div>
+  <section class="rsvp cartao" id="presenca">
+   <div class="txt"><h2>Confirme sua presença</h2><p>Pra gente se organizar com carinho.</p></div>
+   <div class="rbox" id="rbox"></div>
+  </section>
 
-  <section class="painel" id="presentes">
-   <div class="titulo"><h2>Lista de presentes</h2><p>Escolha um presente e avise por aqui, assim ninguém repete.${temPix() ? ' Se preferir, dá pra ajudar com qualquer valor via Pix.' : ''}</p></div>
+  <section class="painel cartao" id="presentes">
+   <div class="titulo"><div class="t"><i>${IC.presente}</i><div><h2>Lista de presentes</h2><p>Escolha um presente e avise a gente por aqui, assim ninguém repete.${temPix() ? ' Se preferir, dá pra ajudar com qualquer valor via Pix.' : ''}</p></div></div><button class="btn suave" id="meus">${IC.presente} eu escolhi</button></div>
    <div class="filtros" id="filtros"></div>
    <div id="grade"></div>
   </section>
 
-  <section class="painel rsvp" id="presenca">
-   <div class="txt"><h2>Você vem?</h2><p>Confirme sua presença pra gente se organizar direitinho.</p></div>
-   <div class="rbox" id="rbox"></div>
-  </section>
-  <footer><span class="pontos"><i></i><i></i><i></i><i></i></span>${l.mensagem ? `<p>${esc(l.mensagem)}</p>` : `<p>com carinho, família do aniversariante</p>`}</footer>
+  <footer>${l.mensagem ? `<p class="ass">${esc(l.mensagem)}</p>` : `<p class="ass">obrigada pelo carinho ♡</p>`}</footer>
   </div>`;
   desenharPresentes();
+  document.getElementById('meus').onclick = () => meusPresentes();
   ligarRsvp();
 }
 
@@ -92,15 +92,19 @@ function desenharPresentes() {
     presentes: p => p.tipo !== 'vaquinha',
     vaquinhas: p => p.tipo === 'vaquinha',
   };
-  const nomes = { todos: 'todos', disponiveis: 'disponíveis', presentes: 'presentes', vaquinhas: 'vaquinhas' };
-  const cats = [...new Set(P.map(p => p.categoria).filter(Boolean))];
-  const filtros = Object.keys(F).filter(k => k !== 'vaquinhas' || P.some(F.vaquinhas)).map(k => `<button class="chip ${filtro === k ? 'on' : ''}" data-f="${k}">${nomes[k]}</button>`).join('')
+  const nomes = { todos: 'todos', disponiveis: 'disponíveis', presentes: 'só presentes', vaquinhas: 'só vaquinhas' };
+  const cats = [...new Map(P.filter(p => String(p.categoria || '').trim()).map(p => [String(p.categoria).trim().toLowerCase(), String(p.categoria).trim()])).values()].sort(ordemCat);
+  const filtros = Object.keys(F).filter(k => (k !== 'vaquinhas' && k !== 'presentes') || (P.some(F.vaquinhas) && P.some(F.presentes))).map(k => `<button class="chip ${filtro === k ? 'on' : ''}" data-f="${k}">${nomes[k]}</button>`).join('')
     + cats.map(c => `<button class="chip ${filtro === 'c:' + c ? 'on' : ''}" data-f="c:${esc(c)}">${esc(c)}</button>`).join('');
   document.getElementById('filtros').innerHTML = P.length ? filtros : '';
-  const fn = filtro.startsWith('c:') ? (p => p.categoria === filtro.slice(2)) : (F[filtro] || F.todos);
-  const lista = P.filter(fn);
+  const fn = filtro.startsWith('c:') ? (p => String(p.categoria || '').trim().toLowerCase() === filtro.slice(2).toLowerCase()) : (F[filtro] || F.todos);
+  // primeiro os disponíveis, depois os já escolhidos; cada parte por lugar (a-z, "outros" no fim) e por nome (a-z)
+  const feito = p => (escolhidoTodo(p) || vaqCompleta(p)) ? 1 : 0;
+  const sel = P.filter(fn), algumaCat = sel.some(p => String(p.categoria || '').trim());
+  const cat = p => algumaCat && !String(p.categoria || '').trim() ? 'outros' : p.categoria;
+  const lista = [...sel].sort((a, b) => feito(a) - feito(b) || ordemItens({ ...a, categoria: cat(a) }, { ...b, categoria: cat(b) }));
   document.getElementById('grade').innerHTML = !P.length
-    ? '<div class="vazio">A lista ainda está sendo montada. Volte daqui a pouquinho.</div>'
+    ? '<div class="vazio">A família ainda está montando a lista. Volte daqui a pouquinho.</div>'
     : lista.length ? `<div class="grade">${lista.map(cartao).join('')}</div>` : '<div class="vazio">Nada nesse filtro.</div>';
 }
 
@@ -160,7 +164,7 @@ function abrirVaquinha(p, topo) {
     <div class="valores">${sug.map(v => `<button type="button" data-v="${v}">${brl(v).replace(',00', '')}</button>`).join('')}</div>
     <label class="f" style="margin-top:10px">outro valor<input id="vOutro" inputmode="decimal" placeholder="R$ 0,00"></label>
     <p class="erro" id="verr" hidden></p>
-    <div class="bts"><button class="btn" data-acao="gerar">gerar Pix</button></div>` : '<p class="nota" style="margin-top:16px">A chave Pix ainda não foi cadastrada.</p>'}
+    <div class="bts"><button class="btn" data-acao="gerar">gerar Pix</button></div>` : '<p class="nota" style="margin-top:16px">A família ainda não cadastrou a chave Pix.</p>'}
   </div>`, {
     onOpen: (box, fechar) => {
       let val = 0;
@@ -192,21 +196,28 @@ function telaPix(box, fechar, p, valor) {
 
 function formNome(box, fechar, p, metodo, valor) {
   box.querySelector('#corpo').innerHTML = `<h3>${metodo === 'pix' ? 'Quase lá!' : 'Que presente lindo!'}</h3>
-   <p class="desc">${metodo === 'pix' ? 'Deixe seu nome pra família saber de quem é o Pix. Ele aparece como “a confirmar” até eles conferirem.' : 'Deixe seu nome pra marcarmos esse presente como escolhido.'}</p>
+   <p class="desc">${metodo === 'pix' ? 'Deixe seu nome pra família saber de quem é o Pix. Ele aparece como “a confirmar” até ela conferir.' : 'Deixe seu nome pra marcarmos esse presente como escolhido.'}</p>
    <form id="fnome" style="display:grid;gap:12px;margin-top:16px">
-    <label class="f">seu nome<input name="nome" required autocomplete="name" placeholder="nome e sobrenome"></label>
-    <label class="f">recado (opcional)<textarea name="mensagem"></textarea></label>
+    <label class="f">seu nome<input name="nome" required autocomplete="name" placeholder="nome e sobrenome" value="${esc(quemSou().nome)}"></label>
+    <label class="f">seu telefone (com DDD)<input name="telefone" required autocomplete="tel" inputmode="tel" placeholder="(21) 99999-9999" value="${esc(quemSou().telefone)}"></label>
+    <p class="nota">Com esse nome e telefone você vê depois, em “eu escolhi”, os presentes que escolheu e o link pra comprar.</p>
+    <label class="f">recadinho (opcional)<textarea name="mensagem"></textarea></label>
     <p class="erro" id="ferr" hidden></p>
     <button class="btn" type="submit">${metodo === 'pix' ? 'avisar que mandei o Pix' : 'confirmar presente'}</button>
    </form>`;
   const f = box.querySelector('#fnome'); f.nome.focus();
+  f.telefone.oninput = () => { f.telefone.value = mascara(f.telefone.value); };
   f.onsubmit = async e => {
     e.preventDefault();
+    const er = box.querySelector('#ferr');
+    const nome = f.nome.value.trim().replace(/\s+/g, ' '), telefone = mascara(f.telefone.value);
+    if (soNum(telefone).length < 10) { er.textContent = 'escreva o telefone com DDD, tá?'; er.hidden = false; return; }
     const btn = f.querySelector('[type=submit]'); btn.disabled = true;
-    const { error } = await sb.rpc('reservar', { p_presente: p.id, p_nome: f.nome.value.trim(), p_mensagem: f.mensagem.value.trim(), p_contato: '', p_valor: valor, p_metodo: metodo });
+    const { error } = await sb.rpc('reservar', { p_presente: p.id, p_nome: nome, p_mensagem: f.mensagem.value.trim(), p_contato: telefone, p_valor: valor, p_metodo: metodo });
+    if (!error) guardarQuem({ nome, telefone });
     btn.disabled = false;
     if (error) { const er = box.querySelector('#ferr'); er.textContent = msgErro(error); er.hidden = false; return; }
-    box.querySelector('#corpo').innerHTML = `<div class="obg"><div class="ok-ic">✓</div><h3>Obrigada!</h3><p>${metodo === 'pix' ? 'A família vai confirmar assim que o Pix cair.' : 'Seu presente ficou marcado na lista.'}</p>${D.lista.mensagem ? `<p class="msg">${esc(D.lista.mensagem)}</p>` : ''}<div class="bts"><button class="btn" data-fechar>voltar pra lista</button></div></div>`;
+    box.querySelector('#corpo').innerHTML = `<div class="obg"><div class="ok-ic">✓</div><h3>Obrigada!</h3><p>${metodo === 'pix' ? 'A família vai confirmar assim que o Pix cair.' : 'Seu presente ficou marcado na lista.'}</p><p class="nota" style="margin-top:10px">Pra ver de novo o que você escolheu e o link da loja, toque em <b>eu escolhi</b>, lá na lista.</p>${D.lista.mensagem ? `<p class="msg">${esc(D.lista.mensagem)}</p>` : ''}<div class="bts"><button class="btn" data-fechar>voltar pra lista</button></div></div>`;
     box.querySelector('.top img')?.remove();
     try { D = await carregar(); desenharPresentes(); } catch (x) {}
   };
@@ -267,7 +278,7 @@ function rsvpForm(antes) {
     <div class="tudo sn" role="group" aria-label="você vai?"><button type="button" data-vai="1">vou sim!</button><button type="button" data-vai="0">não vou poder</button></div>
     <label class="f tudo" data-pess>quantas pessoas vão, contando com você<input type="number" name="pessoas" min="1" max="30" value="${antes && antes.vai ? Math.max(1, antes.pessoas) : 1}" inputmode="numeric"></label>
     <div class="tudo acomp" data-acomp></div>
-    <label class="f tudo">recado (opcional)<textarea name="mensagem" placeholder="idade das crianças, alguma restrição…">${esc(antes?.mensagem || '')}</textarea></label>
+    <label class="f tudo">recadinho (opcional)<textarea name="mensagem">${esc(antes?.mensagem || '')}</textarea></label>
     <p class="erro tudo" id="rerr" hidden></p>
     <button class="btn tudo" type="submit">${antes ? 'salvar minha resposta' : 'enviar resposta'}</button>
     ${antes ? '<button type="button" class="link tudo" data-voltar>cancelar</button>' : ''}
@@ -329,3 +340,64 @@ app.addEventListener('click', e => {
 });
 
 iniciar();
+
+/* ---------- "eu escolhi": a pessoa vê os presentes que ela escolheu ---------- */
+const CHAVE_QUEM = 'presenteou:' + slug;
+function quemSou() {
+  try { const q = JSON.parse(localStorage.getItem(CHAVE_QUEM)); if (q && q.nome) return q; } catch (e) {}
+  return { nome: EU?.nome || '', telefone: EU?.telefone || '' };
+}
+const guardarQuem = v => { try { localStorage.setItem(CHAVE_QUEM, JSON.stringify(v)); } catch (e) {} };
+
+function meusPresentes() {
+  const q = quemSou();
+  modal(`<div class="top"><button class="x" data-fechar aria-label="fechar">×</button></div><div class="cp" id="corpo">
+    <h3>O que eu escolhi</h3>
+    <p class="desc">Use o mesmo nome e telefone que você colocou quando escolheu o presente.</p>
+    <form id="fmeus" style="display:grid;gap:12px;margin-top:16px">
+     <label class="f">seu nome<input name="nome" required autocomplete="name" placeholder="nome e sobrenome" value="${esc(q.nome)}"></label>
+     <label class="f">seu telefone (com DDD)<input name="telefone" required autocomplete="tel" inputmode="tel" placeholder="(21) 99999-9999" value="${esc(q.telefone)}"></label>
+     <p class="erro" id="merr" hidden></p>
+     <button class="btn" type="submit">ver meus presentes</button>
+    </form></div>`, {
+    onOpen: box => {
+      const f = box.querySelector('#fmeus');
+      f.telefone.oninput = () => { f.telefone.value = mascara(f.telefone.value); };
+      (q.nome ? f.telefone : f.nome).focus();
+      f.onsubmit = async e => {
+        e.preventDefault();
+        const er = box.querySelector('#merr'), btn = f.querySelector('[type=submit]');
+        const nome = f.nome.value.trim().replace(/\s+/g, ' '), telefone = mascara(f.telefone.value);
+        if (soNum(telefone).length < 10) { er.textContent = 'escreva o telefone com DDD, tá?'; er.hidden = false; return; }
+        btn.disabled = true; er.hidden = true;
+        const { data, error } = await sb.rpc('meus_presentes', { p_slug: slug, p_nome: nome, p_telefone: telefone });
+        btn.disabled = false;
+        if (error) { er.textContent = semFuncao(error) ? 'essa parte ainda está sendo ligada. tente mais tarde.' : msgErro(error); er.hidden = false; return; }
+        guardarQuem({ nome, telefone });
+        mostrarMeus(box, data || [], nome, telefone);
+      };
+    }
+  });
+}
+
+function mostrarMeus(box, itens, nome, telefone) {
+  const sit = r => r.metodo === 'pix' ? (r.status === 'confirmado' ? `Pix de ${brl(r.valor)} · recebido ✓` : `Pix de ${brl(r.valor)} · a família vai confirmar`) : r.comprado ? 'você já comprou esse presente ✓' : 'você vai comprar esse presente';
+  box.querySelector('#corpo').innerHTML = `<h3>O que eu escolhi</h3>
+   ${itens.length ? `<div style="display:grid;gap:12px;margin-top:16px">${itens.map(r => `
+    <div style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:var(--r-sm);background:rgba(var(--rgb),.05)">
+     ${safeUrl(r.foto_url) ? `<img src="${esc(r.foto_url)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none">` : `<span style="width:64px;height:64px;display:grid;place-items:center;flex:none">${IC.presente}</span>`}
+     <div style="flex:1;min-width:0"><b style="display:block">${esc(r.nome)}</b><span class="nota">${esc(sit(r))}</span>
+      ${r.metodo !== 'pix' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${r.comprado
+        ? `<button class="btn sec" style="padding:8px 14px;font-size:13.5px" data-comprei="${r.id}" data-v="0">desfazer</button>`
+        : `${safeUrl(r.link) ? `<a class="btn sec" style="padding:8px 14px;font-size:13.5px" href="${esc(r.link)}" target="_blank" rel="noopener">${IC.loja} ver na loja</a>` : ''}<button class="btn" style="padding:8px 14px;font-size:13.5px" data-comprei="${r.id}" data-v="1">✓ já comprei</button>`}</div>` : ''}</div>
+    </div>`).join('')}</div>`
+    : '<p class="desc" style="margin-top:12px">Não achei nenhum presente com esse nome e telefone. Confira se são os mesmos que você usou quando escolheu.</p>'}
+   <div class="bts"><button class="btn sec" data-fechar>voltar pra lista</button></div>`;
+  box.querySelectorAll('[data-comprei]').forEach(b => b.onclick = async () => {
+    const r = itens.find(x => x.id === b.dataset.comprei), sim = b.dataset.v === '1';
+    b.disabled = true;
+    const { error } = await sb.rpc('marcar_comprado', { p_slug: slug, p_nome: nome, p_telefone: telefone, p_reserva: r.id, p_comprado: sim });
+    if (error) { b.disabled = false; toast(semFuncao(error) ? 'essa parte ainda está sendo ligada. tente mais tarde.' : msgErro(error)); return; }
+    r.comprado = sim; toast(sim ? 'anotado! obrigada ♡' : 'pronto, desfeito'); mostrarMeus(box, itens, nome, telefone);
+  });
+}

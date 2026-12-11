@@ -1,22 +1,13 @@
-// Aparência da lista: cores e fontes escolhidas no sistema da festa.
+// Aparência da lista: cores e fontes. As cores acompanham a paleta escolhida no sistema da festa.
 // O site dos convidados lê o tema salvo e aplica; o painel usa as mesmas funções na prévia.
 
-export const PADRAO = { principal: '#1f3d6b', destaque: '#f3c13a', fundo: '#f5f3ee', fonte_titulo: 'Fredoka', fonte_texto: 'Figtree' };
+import { PALETAS_SISTEMA, corLista } from './paletas.js?v=20261211';
 
-export const PALETAS = [
-  { nome: 'festa', principal: '#1f3d6b', destaque: '#f3c13a', fundo: '#f5f3ee', faixa: ['#3b7dd8', '#f3c13a', '#de4f35', '#a5653a'] },
-  { nome: 'céu azul', principal: '#1d4f8a', destaque: '#8cc4f0', fundo: '#eef4fa' },
-  { nome: 'chapéu de cowboy', principal: '#4a2a17', destaque: '#c98a4b', fundo: '#f5efe6' },
-  { nome: 'vermelho e amarelo', principal: '#7a1f14', destaque: '#f3c13a', fundo: '#f7f1e8' },
-  { nome: 'grama', principal: '#24452c', destaque: '#8fc96b', fundo: '#f0f4ec' },
-  { nome: 'lilás', principal: '#5b3f8c', destaque: '#c9b6ec', fundo: '#f5f1fb' },
-  { nome: 'rosa', principal: '#8a2f5a', destaque: '#f5b3cc', fundo: '#fcf2f6' },
-  { nome: 'laranja', principal: '#8a3d12', destaque: '#f7a85c', fundo: '#fdf4ec' },
-  { nome: 'amarelo', principal: '#6b5410', destaque: '#f3c13a', fundo: '#fcf7e8' },
-  { nome: 'menta', principal: '#155e63', destaque: '#9de0d6', fundo: '#eff8f6' },
-  { nome: 'colorido', principal: '#2b2a5e', destaque: '#f3c13a', fundo: '#f7f4ef', faixa: ['#e46a9c', '#f3c13a', '#3fb6b0', '#9b7fd4'] },
-  { nome: 'neutro', principal: '#1c1b19', destaque: '#d9d4ca', fundo: '#f4f3f0' },
-];
+// visual igual ao das listas de casamento (Instrument Serif nos títulos); as cores vêm da paleta da festa
+export const PADRAO = { ...corLista('toy-story'), fonte_titulo: 'Instrument Serif', fonte_texto: 'Figtree' };
+
+// mesmas paletas do sistema da festa, com os mesmos nomes
+export const PALETAS = PALETAS_SISTEMA.map(p => ({ nome: p.nome, id: p.id, ...corLista(p.id), faixa: p.c }));
 
 // q = como aparece no endereço do Google Fonts
 export const FONTES_TITULO = [

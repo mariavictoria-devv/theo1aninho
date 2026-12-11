@@ -1,7 +1,7 @@
 // Área da lista de presentes dentro do sistema da festa (menu “lista de presentes”).
 import { sb } from './config.js';
 import { exportarPDF } from './pdf.js';
-import { esc, num, brl, safeUrl, dataLonga, diasAte, quando, toast, copiar, modal, msgErro } from './comum.js';
+import { esc, num, brl, safeUrl, dataLonga, diasAte, quando, toast, copiar, modal, msgErro, ordemCat, porCategoria } from './comum.js?v=20261211';
 import { pixCopiaECola, normalizarChave, validarChave, qrSvg } from './pix.js';
 import { PADRAO, PALETAS, FONTES_TITULO, FONTES_TEXTO, normalizar, aplicarTema, carregarFontes, contraste } from './tema.js?v=20261211';
 
@@ -27,7 +27,7 @@ const IC = {
 
 const NAV = [['inicio', 'resumo'], ['presentes', 'presentes'], ['movimentacoes', 'quem deu o quê'], ['presencas', 'presenças'], ['evento', 'evento e lista'], ['aparencia', 'aparência']];
 const TIPOS_LISTA = ['aniversário', 'chá de bebê', 'batizado', 'outro'];
-const CATS = ['brinquedos', 'roupas', 'calçados', 'livros', 'banho e higiene', 'quarto', 'passeio', 'alimentação', 'poupança', 'outros'];
+const CATS = ['brinquedos', 'roupas', 'calçados', 'livros', 'banho e higiene', 'quarto', 'passeio', 'alimentação', 'poupança', 'outros'].sort(ordemCat);
 const TIPO_PRES = { livre: 'presente livre', link: 'link de loja', vaquinha: 'vaquinha' };
 
 /* ---------- estado ---------- */
@@ -55,6 +55,8 @@ export function montar(el, op = {}) {
   root.innerHTML = '<div class="carregando">carregando a lista de presentes…</div>';
   if (!carregando) carregando = boot().finally(() => { carregando = null; });
 }
+// a festa mudou as cores da lista por fora (paleta do sistema): na próxima vez recarrega do banco
+export function reiniciar() { LISTAS = []; L = null; carregado = false; TEMA = null; }
 export function definirSessao(s) {
   if ((s?.user?.id || null) !== (sess?.user?.id || null)) { LISTAS = []; L = null; PRES = []; RES = []; PRS = []; carregado = false; }
   sess = s;
@@ -157,7 +159,7 @@ const PAG = {};
 const filtraBusca = (r, ...campos) => !busca || campos.some(c => String(c || '').toLowerCase().includes(busca.toLowerCase()));
 
 const linhaMov = (r, acoes) => `<div class="linha mov ${acoes ? 'comacoes' : ''}">
-  <div class="quem"><span class="ini">${esc(ini(r.nome))}</span><div><b>${esc(r.nome)}</b><small>${esc([r.mensagem, r.contato].filter(Boolean).join(' · ') || (r.metodo === 'pix' ? 'via pix' : 'vai comprar o presente'))}</small></div></div>
+  <div class="quem"><span class="ini">${esc(ini(r.nome))}</span><div><b>${esc(r.nome)}</b><small>${esc([r.mensagem, r.contato].filter(Boolean).join(' · ') || (r.metodo === 'pix' ? 'via pix' : 'vai comprar o presente'))}${r.comprado_em ? ' · já comprou ✓' : ''}</small></div></div>
   <div class="c2">${esc(nomePres(r.presente_id))}</div>
   <div class="dt c3">${esc(quando(r.criada_em))}</div>
   <div><span class="pill ${r.status}">${r.status === 'reservado' ? 'vai dar' : r.status}</span></div>
@@ -205,9 +207,9 @@ PAG.inicio = () => {
   </div>
   <aside class="lado">
    <h2>Presentes</h2>
-   <div class="donut"><svg width="190" height="190" viewBox="0 0 190 190"><circle cx="95" cy="95" r="70" fill="none" style="stroke:var(--field)" stroke-width="20"/><circle cx="95" cy="95" r="70" fill="none" style="stroke:var(--azul)" stroke-width="20" stroke-linecap="round" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 95 95)" ${frac ? '' : 'opacity="0"'}/></svg>
+   <div class="donut"><svg width="190" height="190" viewBox="0 0 190 190"><circle cx="95" cy="95" r="70" fill="none" style="stroke:var(--field)" stroke-width="20"/><circle cx="95" cy="95" r="70" fill="none" style="stroke:var(--ink)" stroke-width="20" stroke-linecap="round" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 95 95)" ${frac ? '' : 'opacity="0"'}/></svg>
     <div class="meio"><small>escolhidos</small><b>${escolh}/${totalU}</b></div></div>
-   <div class="leg"><span><i style="background:var(--azul)"></i>já escolhidos</span><span><i style="background:var(--field)"></i>disponíveis</span></div>
+   <div class="leg"><span><i style="background:var(--ink)"></i>já escolhidos</span><span><i style="background:var(--field)"></i>disponíveis</span></div>
    <h2 style="font-size:20px">Vaquinhas</h2>
    ${vaqs.map(p => { const c = tot(RES, r => r.presente_id === p.id && r.status === 'confirmado'), pe = tot(RES, r => r.presente_id === p.id && r.status === 'pendente'), t = Number(p.valor) || 1;
      return `<div class="vaq"><div class="ic">${safeUrl(p.foto_url) ? `<img src="${esc(p.foto_url)}" alt="">` : IC.pix}</div><div class="tx"><b>${esc(p.nome)}</b><small>${brl(c)} de ${brl(p.valor)}</small><div class="barra"><i style="width:${Math.min(100, c / t * 100)}%"></i><i class="p" style="width:${Math.min(100 - Math.min(100, c / t * 100), pe / t * 100)}%"></i></div></div><span class="pc">${Math.round(c / t * 100)}%</span></div>`; }).join('') || '<p class="nota" style="padding:10px 0">nenhuma vaquinha ainda.</p>'}
@@ -229,13 +231,15 @@ PAG.presentes = () => {
     if (p.tipo === 'vaquinha') { const c = tot(RES, r => r.presente_id === p.id && r.status === 'confirmado'), pe = tot(RES, r => r.presente_id === p.id && r.status === 'pendente'), t = Number(p.valor) || 1;
       info = `<span class="info">${brl(c)} de ${brl(p.valor)}${pe ? ` · ${brl(pe)} pendente` : ''}</span><div class="barra"><i style="width:${Math.min(100, c / t * 100)}%"></i><i class="p" style="width:${Math.min(100 - Math.min(100, c / t * 100), pe / t * 100)}%"></i></div>`; }
     else info = `<span class="info">${p.valor ? brl(p.valor) + ' · ' : ''}${usados(p)} de ${p.quantidade} ${p.quantidade === 1 ? 'escolhido' : 'escolhidos'}${p.categoria ? ' · ' + esc(p.categoria) : ''}</span>`;
+    const quem = RES.filter(r => r.presente_id === p.id && r.status !== 'cancelado');
+    if (quem.length) info += `<div class="quem-deu">${IC.presencas}<span>${p.tipo === 'vaquinha' ? 'quem ajudou' : quem.length > 1 ? 'quem escolheu' : 'escolhido por'}: <b>${quem.map(r => esc(r.nome) + (p.tipo === 'vaquinha' && r.valor ? ' (' + brl(r.valor) + ')' : '') + (r.comprado_em ? ' (já comprou ✓)' : '')).join(', ')}</b></span></div>`;
     return `<div class="pres ${p.ativo ? '' : 'off'}"><div class="ft">${safeUrl(p.foto_url) ? `<img src="${esc(p.foto_url)}" alt="" loading="lazy">` : IC.presentes}<span class="tp">${TIPO_PRES[p.tipo]}</span></div>
       <div class="cp"><h3>${esc(p.nome) || 'sem nome'}</h3>${info}
        <div class="bt"><button class="btn peq" data-a="editar-presente" data-id="${p.id}">editar</button><button class="btn peq claro" data-a="dar-presente" data-id="${p.id}">${p.tipo === 'vaquinha' ? 'registrar pix' : 'marcar como dado'}</button><button class="btn peq claro" data-a="ativo" data-id="${p.id}">${p.ativo ? 'ocultar' : 'mostrar'}</button><button class="btn peq perigo" data-a="del-pres" data-id="${p.id}">excluir</button></div></div></div>`;
   };
   return `<div class="titulo"><div><h2>Presentes</h2><p>${PRES.length} na lista · ${PRES.filter(p => p.tipo === 'vaquinha').length} vaquinhas</p></div><button class="btn" data-a="novo-presente">${IC.mais} novo presente</button></div>
    <div class="filtros">${Object.keys(F).map(k => `<button class="chip ${fPres === k ? 'on' : ''}" data-a="fpres" data-v="${k}">${nomesF[k]}<span>${PRES.filter(F[k]).length}</span></button>`).join('')}</div>
-   ${lista.length ? `<div class="pgrid">${lista.map(card).join('')}</div>` : `<div class="vazio">${PRES.length ? 'nada nesse filtro.' : 'sua lista ainda está vazia. clique em “novo presente” pra começar.'}</div>`}`;
+   ${lista.length ? porCategoria(lista).map(g => `<h4 class="catT">${esc(g.cat || 'sem categoria')}<span>${g.itens.length}</span></h4><div class="pgrid">${g.itens.map(card).join('')}</div>`).join('') : `<div class="vazio">${PRES.length ? 'nada nesse filtro.' : 'sua lista ainda está vazia. clique em “novo presente” pra começar.'}</div>`}`;
 };
 
 PAG.movimentacoes = () => {
@@ -320,12 +324,10 @@ PAG.aparencia = () => {
    <div class="previa-col"><p class="nota" style="margin:0 0 8px 4px">prévia</p>
     <div class="previa" id="previa">
      <div class="pv-hero">
-      <div class="pv-faixa"><i></i><i></i><i></i><i></i></div>
-      <div class="pv-av">${fotoLista(L) ? `<img src="${esc(fotoLista(L))}" alt="">` : `<span class="pv-ini">${esc(inicial(L))}</span>`}</div>
-      <span class="pv-selo">${esc(L.tipo)}</span>
-      <h1>${esc(L.casal || 'Nome da festa')}</h1>
+      <div class="pv-av">${fotoLista(L) ? `<img src="${esc(fotoLista(L))}" alt="">` : esc(inicial(L))}</div>
+      <h1>${esc(L.casal || 'Nome da festa').replace(/\s(&amp;|e)\s/i, ' <em>&amp;</em> ')}</h1>
       <p>${L.data_evento ? esc(dataLonga(L.data_evento)) : 'data do evento'}${L.hora ? ' · ' + esc(L.hora) : ''}</p>
-      <div class="pv-bts"><span class="pv-btn">ver a lista de presentes</span><span class="pv-btn claro">confirmar presença</span></div>
+      <div class="pv-bts"><span class="pv-btn">confirmar presença</span></div>
      </div>
      <div class="pv-lista"><h2>Lista de presentes</h2>
       <div class="pv-grade">${[0, 1].map(i => { const p = PRES[i]; return `<div class="pv-pres"><div class="pv-ft">${p && safeUrl(p.foto_url) ? `<img src="${esc(p.foto_url)}" alt="">` : ''}</div><b>${p ? esc(p.nome) : 'Presente'}</b><small>${p && p.valor ? brl(p.valor) : 'R$ 0,00'}</small><span class="pv-btn">presentear</span></div>`; }).join('')}</div>
@@ -371,7 +373,7 @@ function exportarPresentes() {
 
 /* ---------- presente: criar / editar ---------- */
 // quando a loja bloqueia a leitura, ela devolve só o próprio nome; aí o nome do produto sai do link
-const nomeGenerico = t => /^(mercado ?libre|mercado ?livre|amazon(\.com)?(\.br)?|shopee( brasil)?|magazine ?luiza|magalu|americanas|casas bahia|carrefour|submarino|shein|aliexpress|kabum!?|error|erro|entrar|login)$|n[ãa]o foi poss[íi]vel|p[áa]gina n[ãa]o encontrada|page not found|access denied|robot check|captcha|just a moment|attention required/i.test(String(t).trim()) || String(t).trim().length < 4;
+const nomeGenerico = t => /^(mercado ?libre|mercado ?livre|amazon(\.com)?(\.br)?|shopee( brasil)?|magazine ?luiza|magalu|americanas|casas bahia|carrefour|submarino|shein|aliexpress|kabum!?|error|erro|entrar|login)$|n[ãa]o (foi|[ée]) poss[íi]vel|verification|verifica[çc][ãa]o|acessar a p[áa]gina|blocked|bloquead|unavailable|indispon[íi]vel|p[áa]gina n[ãa]o encontrada|page not found|access denied|robot check|captcha|just a moment|attention required/i.test(String(t).trim()) || String(t).trim().length < 4 || /^(shopee( brasil)?|mercado ?li[vb]re|amazon(\.com)?(\.br)?|magazine ?luiza|magalu|americanas|casas bahia|aliexpress|shein)\s*[|\-–:]/i.test(String(t).trim());
 function nomeDoLink(link) {
   let u; try { u = new URL(link); } catch (e) { return ''; }
   let melhor = '';
@@ -402,7 +404,7 @@ function abrirPresente(id) {
     <label class="f"><span data-rot-valor>valor</span><input name="valor" value="${p.valor != null && p.valor !== '' ? String(p.valor).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label>
     <label class="f" data-nao="vaquinha">quantidade<input type="number" name="quantidade" min="1" max="99" value="${p.quantidade || 1}"></label>
     <label class="f">categoria<input name="categoria" value="${esc(p.categoria)}" list="cats" placeholder="brinquedos"></label>
-    <datalist id="cats">${CATS.map(c => `<option>${c}</option>`).join('')}</datalist>
+    <datalist id="cats">${[...new Set([...CATS, ...PRES.map(x => String(x.categoria || '').trim()).filter(Boolean)])].sort(ordemCat).map(c => `<option>${esc(c)}</option>`).join('')}</datalist>
     <label class="f tudo" data-so="livre">onde encontrar (opcional)<input name="link_livre" value="${p.tipo === 'livre' ? esc(p.link) : ''}" placeholder="link de referência, se quiser"></label>
     <div class="macts tudo"><button type="button" class="btn claro" data-fechar>cancelar</button><button class="btn" type="submit">${IC.check} salvar</button></div>
    </form>`, { largura: 680, onOpen: (box, fechar) => {

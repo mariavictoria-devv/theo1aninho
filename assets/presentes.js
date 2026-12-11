@@ -3,7 +3,7 @@ import { sb } from './config.js';
 import { exportarPDF } from './pdf.js';
 import { esc, num, brl, safeUrl, dataLonga, diasAte, quando, toast, copiar, modal, msgErro } from './comum.js';
 import { pixCopiaECola, normalizarChave, validarChave, qrSvg } from './pix.js';
-import { PADRAO, PALETAS, FONTES_TITULO, FONTES_TEXTO, normalizar, aplicarTema, carregarFontes, contraste } from './tema.js';
+import { PADRAO, PALETAS, FONTES_TITULO, FONTES_TEXTO, normalizar, aplicarTema, carregarFontes, contraste } from './tema.js?v=20261211';
 
 /* ---------- ícones ---------- */
 const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -106,7 +106,7 @@ function formLista(primeira) {
    <p class="nota" style="margin:6px 0 16px">Dá pra mudar tudo isso depois, em “evento e lista”.</p>
    <form id="fc" class="form">
     <label class="f">tipo de lista<select name="tipo">${TIPOS_LISTA.map(t => `<option ${t === 'aniversário' ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-    <label class="f">nome que aparece na lista<input name="casal" value="${esc(primeira ? opcoes.casal || '' : '')}" placeholder="ex.: 1 aninho do Theo" required></label>
+    <label class="f">nome que aparece na lista<input name="casal" value="${esc(primeira ? opcoes.casal || '' : '')}" placeholder="ex.: 1 aninho da Sofia" required></label>
     <label class="f">data do evento<input type="date" name="data" value="${esc(primeira ? opcoes.data || '' : '')}"></label>
     <label class="f">horário<input name="hora" placeholder="15h"></label>
     <div class="macts tudo">${primeira ? '' : '<button type="button" class="btn claro" data-fechar>cancelar</button>'}<button class="btn" type="submit">criar lista</button></div>
@@ -115,7 +115,8 @@ function formLista(primeira) {
 async function criarLista(f) {
   const casal = f.casal.value.trim(), tipo = f.tipo.value;
   const slug = slugify(casal || tipo) + '-' + Math.random().toString(36).slice(2, 6);
-  const { data, error } = await sb.from('listas').insert({ tipo, casal, titulo: casal, data_evento: f.data.value || null, hora: f.hora.value.trim(), slug }).select().single();
+  const capa_url = safeUrl(opcoes.foto) || null; // a foto da festa vira a capa da lista
+  const { data, error } = await sb.from('listas').insert({ tipo, casal, titulo: casal, data_evento: f.data.value || null, hora: f.hora.value.trim(), slug, ...(capa_url ? { capa_url } : {}) }).select().single();
   if (error) { toast(msgErro(error)); return null; }
   guardar('listaAtual', data.id);
   opcoes.aoCriar && opcoes.aoCriar(data.id);
@@ -262,11 +263,11 @@ PAG.evento = () => `<div class="titulo"><div><h2>Evento e lista</h2><p>Tudo o qu
   <form id="fe">
   <div class="bloco"><h3>Sobre a lista</h3><p>Nome, texto de boas-vindas e capa.</p><div class="form">
    <label class="f">tipo<select name="tipo">${TIPOS_LISTA.map(t => `<option ${t === L.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-   <label class="f">nome que aparece na lista<input name="casal" value="${esc(L.casal)}" placeholder="ex.: 1 aninho do Theo"></label>
+   <label class="f">nome que aparece na lista<input name="casal" value="${esc(L.casal)}" placeholder="ex.: 1 aninho da Sofia"></label>
    <label class="f tudo">título da lista<input name="titulo" value="${esc(L.titulo)}" placeholder="aparece na aba do navegador e quando o link é compartilhado"></label>
    <label class="f tudo">texto de boas-vindas<textarea name="descricao" placeholder="Um recadinho pros convidados…">${esc(L.descricao)}</textarea></label>
    <label class="f tudo">mensagem de agradecimento (aparece depois que a pessoa escolhe)<input name="mensagem" value="${esc(L.mensagem)}" placeholder="Obrigada por fazer parte disso com a gente!"></label>
-   <div class="tudo fotoprev"><div class="f0" id="capaPrev">${safeUrl(L.capa_url) ? `<img src="${esc(L.capa_url)}" alt="">` : IC.foto}</div><div><label class="btn claro peq" style="cursor:pointer">${IC.foto} enviar foto de capa<input type="file" accept="image/*" id="capaArq" hidden></label>${L.capa_url ? ' <button type="button" class="btn peq perigo" data-a="tirar-capa">tirar</button>' : ''}<p class="nota" style="margin-top:6px">sem foto, a lista usa a carinha do Theo que já está no site.</p></div></div>
+   <div class="tudo fotoprev"><div class="f0" id="capaPrev">${safeUrl(L.capa_url) ? `<img src="${esc(L.capa_url)}" alt="">` : IC.foto}</div><div><label class="btn claro peq" style="cursor:pointer">${IC.foto} enviar foto de capa<input type="file" accept="image/*" id="capaArq" hidden></label>${L.capa_url ? ' <button type="button" class="btn peq perigo" data-a="tirar-capa">tirar</button>' : ''}${opcoes.foto && !L.capa_url ? ' <button type="button" class="btn peq claro" data-a="capa-festa">usar a foto da festa</button>' : ''}<p class="nota" style="margin-top:6px">sem foto, a lista mostra a inicial do nome.</p></div></div>
    <label class="f tudo">endereço do link (só letras, números e traço)<input name="slug" value="${esc(L.slug)}" pattern="[a-z0-9\\-]{3,60}"></label>
   </div></div>
   <div class="bloco"><h3>O evento</h3><p>Data, horário e local.</p><div class="form">
@@ -320,7 +321,7 @@ PAG.aparencia = () => {
     <div class="previa" id="previa">
      <div class="pv-hero">
       <div class="pv-faixa"><i></i><i></i><i></i><i></i></div>
-      <div class="pv-av"><img src="${esc(safeUrl(L.capa_url) || new URL('assets/theo.png', location.href.split('#')[0]).href)}" alt=""></div>
+      <div class="pv-av">${fotoLista(L) ? `<img src="${esc(fotoLista(L))}" alt="">` : `<span class="pv-ini">${esc(inicial(L))}</span>`}</div>
       <span class="pv-selo">${esc(L.tipo)}</span>
       <h1>${esc(L.casal || 'Nome da festa')}</h1>
       <p>${L.data_evento ? esc(dataLonga(L.data_evento)) : 'data do evento'}${L.hora ? ' · ' + esc(L.hora) : ''}</p>
@@ -511,7 +512,10 @@ function abrirReserva(resId, presId) {
   } });
 }
 
-async function enviarFoto(arq) {
+// mesma regra do site dos convidados (lista.js): capa enviada; a lista do Theo usa a foto dele; senão, a inicial
+const fotoLista = l => safeUrl(l.capa_url) || (/\btheo\b/i.test(l.casal || '') ? new URL('assets/theo.png', location.href.split('#')[0]).href : '');
+const inicial = l => { const t = String(l.casal || l.titulo || '').trim(), m = t.match(/\bd[aeo]s?\s+(\S)/i); return ((m ? m[1] : t.charAt(0)) || '♡').toUpperCase(); };
+export async function enviarFoto(arq) {
   const blob = await reduzir(arq, 1100);
   const caminho = `${sess.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   const { error } = await sb.storage.from('fotos').upload(caminho, blob, { contentType: 'image/jpeg', upsert: false });
@@ -577,6 +581,7 @@ document.addEventListener('click', async e => {
     const linhas = RES.map(r => [quando(r.criada_em), r.nome, nomePres(r.presente_id), r.status, r.valor ? brl(r.valor) : '', r.mensagem].join('\t'));
     toast(await copiar(['quando\tquem\tpresente\tsituação\tvalor\trecado', ...linhas].join('\n')) ? 'copiado! cole numa planilha' : 'não consegui copiar'); return;
   }
+  if (a === 'capa-festa') { const { error } = await sb.from('listas').update({ capa_url: opcoes.foto }).eq('id', L.id); if (error) return toast(msgErro(error)); L.capa_url = opcoes.foto; toast('capa atualizada'); return desenhar(); }
   if (a === 'tirar-capa') { const { error } = await sb.from('listas').update({ capa_url: '' }).eq('id', L.id); if (error) return toast(msgErro(error)); L.capa_url = ''; return desenhar(); }
   if (a === 'pix-teste') {
     const f = document.getElementById('fe');

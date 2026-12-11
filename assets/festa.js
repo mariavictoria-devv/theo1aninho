@@ -1,8 +1,9 @@
 // Sistema de organização da festa: convidados, tarefas, fornecedores, comidas, cronograma,
 // ideias e a lista de presentes. Tudo fica salvo na conta (tabela "festas" no Supabase).
 import { sb } from './config.js';
-import * as PZ from './presentes.js?v=20261207b';
-import { esc, num, brl, dataLonga, diasAte, toast, copiar, modal, msgErro } from './comum.js';
+import * as PZ from './presentes.js?v=20261211';
+import { esc, num, brl, dataLonga, diasAte, toast, copiar, modal, msgErro, safeUrl } from './comum.js';
+import { PALETAS_SISTEMA, PALETA_PADRAO, acharPaleta, aplicarPaleta } from './paletas.js?v=20261211';
 
 /* ---------- ícones ---------- */
 const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -27,8 +28,15 @@ const IC = {
   busca: sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
   mais: sv('<path d="M12 5v14M5 12h14"/>'),
   menu: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  balao: sv('<path d="M12 3c-3.6 0-6 2.9-6 6.3 0 3.9 3.2 7 6 7.7 2.8-.7 6-3.8 6-7.7C18 5.9 15.6 3 12 3z"/><path d="m11 17-1 2h4l-1-2M12 19c0 1.5-1.5 1.5-1.5 3"/>'),
+  foto: sv('<rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5 10 3h4l1.5 2"/>'),
 };
-const FOTO = new URL('theo.png', import.meta.url).href;
+const FOTO_THEO = new URL('theo.png', import.meta.url).href;
+// foto da festa: a enviada em Ajustes; a festa do Theo continua com a foto que já estava no site
+const fotoFesta = () => safeUrl(S.config.foto) || (S.config.nome === 'Theo' ? FOTO_THEO : '');
+const avatar = () => { const f = fotoFesta(); return f ? `<img src="${esc(f)}" alt="">` : `<span class="ini-av">${esc((S.config.nome || '').trim().charAt(0).toUpperCase()) || IC.balao}</span>`; };
+const ULTIMA = 'festa-ultima-paleta'; // pra tela de entrar já abrir com a cor de quem usou por último neste aparelho
+function pintarPaleta() { const id = S.config.paleta || PALETA_PADRAO; aplicarPaleta(id); try { localStorage.setItem(ULTIMA, id); } catch (e) {} }
 
 /* ---------- dados ---------- */
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -47,7 +55,7 @@ const CRONO_INICIAL = ['montagem da decoração', 'chegada dos salgados e do bol
   .map(o => ({ id: uid(), hora: '', oque: o, quem: '', obs: '' }));
 
 const seed = () => ({
-  config: { nome: 'Theo', idade: '1 aninho', data: '', hora: '', local: '', endereco: '', orcamento: '' },
+  config: { nome: '', artigo: '', idade: '1 aninho', foto: '', data: '', hora: '', local: '', endereco: '', orcamento: '' },
   convidados: [], tarefas: TAREFAS_INICIAIS.map(t => ({ ...t, id: uid() })), fornecedores: [],
   cardapio: CARDAPIO_INICIAL.map(c => ({ ...c, id: uid() })), cardapioBase: 'todos', cardapioManual: { adultos: '', criancas: '' },
   cronograma: CRONO_INICIAL.map(c => ({ ...c, id: uid() })), ideias: [], listas: [],
@@ -86,8 +94,9 @@ window.addEventListener('beforeunload', e => { if (pendente || enviando) { envia
 const low = s => String(s ?? '').toLowerCase();
 const dataBR = v => { if (!v) return ''; const [y, m, d] = String(v).split('-'); return `${d}/${m}/${y}`; };
 const opts = (arr, v) => arr.map(o => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('');
-const nomeFesta = () => [S.config.idade, S.config.nome ? 'do ' + S.config.nome : ''].filter(Boolean).join(' ') || 'a festa';
-const titulo = () => S.config.nome ? 'Festa do ' + S.config.nome : 'Festa';
+const artigo = () => S.config.artigo || (S.config.nome === 'Theo' ? 'do' : 'de');
+const nomeFesta = () => [S.config.idade, S.config.nome ? artigo() + ' ' + S.config.nome : ''].filter(Boolean).join(' ') || 'a festa';
+const titulo = () => S.config.nome ? 'Festa ' + artigo() + ' ' + S.config.nome : 'Festa';
 const pessoas = c => num(c.adultos) + num(c.criancas);
 const conf2 = (btn, txt = 'certeza?') => { if (btn.dataset.ok) return true; btn.dataset.ok = 1; const o = btn.textContent; btn.textContent = txt; setTimeout(() => { if (btn.isConnected) { delete btn.dataset.ok; btn.textContent = o; } }, 3000); return false; };
 function baixar(nome, conteudo, tipo) {
@@ -206,7 +215,7 @@ function moldura() {
   const nomeU = (sess.user.email || '').split('@')[0].replace(/[._-]+/g, ' ');
   document.getElementById('raiz').innerHTML = `<div class="app">
   <aside class="side" id="side">
-   <div class="marca"><div class="av"><img src="${FOTO}" alt=""></div><div style="min-width:0"><b id="mTit"></b><small><span class="pontos"><i></i><i></i><i></i><i></i></span><span id="mSub"></span></small></div></div>
+   <div class="marca"><div class="av" id="mAv"></div><div style="min-width:0"><b id="mTit"></b><small><span class="pontos"><i></i><i></i><i></i><i></i></span><span id="mSub"></span></small></div></div>
    <nav class="nav" id="nav"></nav>
    <div class="salvo" id="salvo"></div>
   </aside>
@@ -214,7 +223,7 @@ function moldura() {
    <div class="topo"><div style="display:flex;gap:10px;align-items:flex-start"><button class="ic-btn menu-m" id="abrirMenu" aria-label="menu">${IC.menu}</button><div><h1 id="titulo"></h1><p class="sub" id="subt"></p></div></div>
     <div class="ferr"><button class="ic-btn" data-a="recarregar" title="atualizar">${IC.recarregar}</button>
      <div class="usuario"><span class="ini">${esc(nomeU.split(' ').map(p => p[0] || '').join('').slice(0, 2).toUpperCase() || '?')}</span><b>${esc(nomeU)}</b><span>· organização</span></div>
-     <a class="ic-btn" href="#ajustes" title="ajustes">${IC.ajustes}</a><button class="ic-btn" data-a="sair" title="sair">${IC.sair}</button></div></div>
+     <button class="ic-btn" data-a="cores" title="cores do sistema">${IC.aparencia}</button><a class="ic-btn" href="#ajustes" title="ajustes">${IC.ajustes}</a><button class="ic-btn" data-a="sair" title="sair">${IC.sair}</button></div></div>
    ${semTabela ? '<div class="aviso">Falta um passo no Supabase: rode o arquivo <b>supabase/festa.sql</b> no SQL Editor. Até lá, o que você digitar fica só neste navegador.</div>' : ''}
    <main id="main"></main>
   </div></div>`;
@@ -224,6 +233,7 @@ function pintarNav() {
   document.getElementById('nav').innerHTML = NAV.map(([g, itens]) => (g ? `<div class="grupo">${g}</div>` : '') + itens.map(([k, t, ic]) =>
     `<a href="${k.startsWith('@') ? '#' : '#' + k}" ${k.startsWith('@') ? `data-a="${k.slice(1)}"` : ''} class="${k === base ? 'on' : ''}">${ic}<span>${t}</span>${k === 'presentes/movimentacoes' && pendPix ? `<span class="nb">${pendPix}</span>` : ''}</a>`).join('')).join('');
   document.getElementById('mTit').textContent = titulo();
+  document.getElementById('mAv').innerHTML = avatar();
   document.getElementById('mSub').textContent = [S.config.idade, S.config.data ? dataBR(S.config.data) : ''].filter(Boolean).join(' · ');
 }
 function pintarSalvo() {
@@ -246,7 +256,7 @@ function render() {
     cabecalho(PZ_TIT[sub] || 'Lista de presentes', PZ_SUB[sub]);
     main.innerHTML = '<div class="stats" id="stats"></div><div class="pz" id="pz"></div>';
     PZ.montar(document.getElementById('pz'), {
-      casal: nomeFesta().replace(/^./, c => c.toUpperCase()), data: S.config.data,
+      casal: nomeFesta().replace(/^./, c => c.toUpperCase()), data: S.config.data, foto: safeUrl(S.config.foto),
       filtro: l => (S.listas || []).includes(l.id) || l.tipo === 'aniversário' || l.tipo === 'chá de bebê' || l.tipo === 'batizado',
       aoCriar: id => { S.listas = [...(S.listas || []), id]; salvar(); },
     });
@@ -266,7 +276,7 @@ function paginaInicio(main) {
   const pagar = S.fornecedores.filter(x => num(x.valor) - num(x.pago) > 0 && x.status !== 'orçando').sort((a, b) => (a.vencimento || '9999').localeCompare(b.vencimento || '9999')).slice(0, 6);
   const quando = [S.config.data ? dataLonga(S.config.data) : 'data a definir', S.config.hora, S.config.local].filter(Boolean).join(' · ');
   main.innerHTML = `
-   <div class="festa"><div class="av"><img src="${FOTO}" alt=""></div><div><h2>${esc(nomeFesta().replace(/^./, c => c.toUpperCase()))}</h2><p>${esc(quando)}</p>${!S.config.data ? '<a class="btn peq claro" style="margin-top:10px" href="#ajustes">preencher data e local</a>' : ''}</div>
+   <div class="festa"><div class="av">${avatar()}</div><div><h2>${esc(nomeFesta().replace(/^./, c => c.toUpperCase()))}</h2><p>${esc(quando)}</p>${!S.config.data ? '<a class="btn peq claro" style="margin-top:10px" href="#ajustes">preencher data e local</a>' : ''}</div>
     ${d !== null ? `<div class="falta"><b>${d > 0 ? d : d === 0 ? 'hoje!' : '✓'}</b><span>${d > 1 ? 'dias pra festa' : d === 1 ? 'dia pra festa' : d === 0 ? 'é a festa' : 'a festa já foi'}</span></div>` : ''}</div>
    <div class="stats">
     <div class="stat"><b>${C.reduce((a, c) => a + pessoas(c), 0)}</b><span>pessoas na lista</span></div>
@@ -422,6 +432,7 @@ function paginaAjustes(main) {
    <form class="card" id="fcfg"><h2>A festa</h2><p class="desc">aparece no menu, no início e nos arquivos exportados.</p>
     <div class="form">
      <label class="f">nome do aniversariante<input name="nome" value="${esc(c.nome)}"></label>
+     <label class="f">aparece como<select name="artigo">${[['do', 'festa do (menino)'], ['da', 'festa da (menina)'], ['de', 'festa de']].map(([v, t]) => `<option value="${v}" ${artigo() === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
      <label class="f">idade<input name="idade" value="${esc(c.idade)}" placeholder="1 aninho"></label>
      <label class="f">data<input type="date" name="data" value="${esc(c.data)}"></label>
      <label class="f">horário<input name="hora" value="${esc(c.hora)}" placeholder="16h"></label>
@@ -429,9 +440,12 @@ function paginaAjustes(main) {
      <label class="f">endereço<input name="endereco" value="${esc(c.endereco)}"></label>
      <label class="f">orçamento total<input name="orcamento" inputmode="decimal" value="${esc(c.orcamento !== '' ? String(c.orcamento).replace('.', ',') : '')}" placeholder="0,00"></label>
     </div>
+    ${blocoFoto()}
     <div class="macts"><button class="btn" type="submit">Salvar</button></div>
     <p class="nota">a data, o horário e o local da <b>lista de presentes</b> ficam em “Evento e link”, porque é o que os convidados veem.</p>
    </form>
+   <div class="card"><h2>Cores do sistema</h2><p class="desc">muda as cores deste painel na hora. cada conta tem a sua. as cores do site dos convidados ficam em “Aparência da lista”.</p>
+    ${gradePaletas()}</div>
    <div class="duas">
     <div class="card"><h2>Cópia de segurança</h2><p class="desc">tudo já fica salvo na conta. a cópia é só pra guardar por garantia.</p>
      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="baixar">${IC.baixar} Baixar cópia</button><label class="btn claro" style="cursor:pointer">Restaurar de arquivo<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>
@@ -439,6 +453,52 @@ function paginaAjustes(main) {
      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn claro" data-a="senha">Trocar senha</button><button class="btn claro" data-a="sair">Sair</button></div></div>
    </div>
    <div class="card"><h2>Recomeçar</h2><p class="desc">apaga convidados, tarefas, fornecedores e o resto do planejamento (a lista de presentes não é apagada).</p><button class="btn perigo" data-a="zerar">Apagar planejamento</button></div>`;
+}
+function blocoFoto() {
+  return `<div class="fotoprev" style="margin-top:14px"><div class="f0 redonda">${avatar()}</div><div>
+   <label class="btn claro peq" style="cursor:pointer">${IC.foto} ${S.config.foto ? 'trocar foto' : 'enviar foto'}<input type="file" accept="image/*" id="fotoArq" hidden></label>
+   ${S.config.foto ? ' <button type="button" class="btn peq perigo" data-a="tirar-foto">tirar</button>' : ''}
+   <p class="nota" style="margin-top:6px">foto do aniversariante: aparece no menu e no início. sem foto, aparece a inicial do nome.</p></div></div>`;
+}
+function gradePaletas(atual = S.config.paleta || PALETA_PADRAO) {
+  return `<div class="paletas-s">${PALETAS_SISTEMA.map(p => `<button type="button" class="paleta-s ${p.id === atual ? 'on' : ''}" data-paleta="${p.id}">
+   <span class="bolas-s"><i style="background:${p.ink}"></i>${p.c.map(c => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.nome)}${p.id === PALETA_PADRAO ? '<small>padrão</small>' : ''}</button>`).join('')}</div>`;
+}
+function escolherPaleta(id) {
+  S.config.paleta = acharPaleta(id).id; salvar(); pintarPaleta();
+  document.querySelectorAll('[data-paleta]').forEach(b => b.classList.toggle('on', b.dataset.paleta === S.config.paleta));
+}
+async function trocarFoto(arq, onde) {
+  if (!arq) return;
+  const prev = onde && onde.querySelector('.f0'); if (prev) prev.innerHTML = '<span class="nota">enviando…</span>';
+  try { S.config.foto = await PZ.enviarFoto(arq); salvar(); toast('foto atualizada'); }
+  catch (x) { toast(msgErro(x)); }
+  if (prev) prev.innerHTML = avatar();
+  if (document.getElementById('mAv')) pintarNav();
+}
+// janela que aparece no primeiro acesso de cada conta (e no botão de cores do topo)
+function boasVindas(soCores) {
+  const c = S.config, antes = c.paleta;
+  modal(soCores ? `<h3>Cores do sistema</h3><p class="nota" style="margin:6px 0 16px">clique numa paleta pra ver. fica salvo na sua conta.</p>${gradePaletas()}
+    <div class="macts"><button class="btn" data-fechar>pronto</button></div>`
+  : `<h3>Vamos personalizar a festa</h3><p class="nota" style="margin:6px 0 16px">dá pra mudar tudo depois, em Ajustes.</p>
+   <form id="fbv" class="form">
+    <label class="f">nome do aniversariante<input name="nome" value="${esc(c.nome)}" placeholder="ex.: Sofia" required></label>
+    <label class="f">aparece como<select name="artigo">${[['da', 'festa da (menina)'], ['do', 'festa do (menino)'], ['de', 'festa de']].map(([v, t]) => `<option value="${v}" ${(c.artigo || (c.nome === 'Theo' ? 'do' : 'da')) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="f">idade<input name="idade" value="${esc(c.idade)}" placeholder="1 aninho"></label>
+    <label class="f">data da festa<input type="date" name="data" value="${esc(c.data)}"></label>
+    <div class="tudo">${blocoFoto()}</div>
+    <div class="tudo"><p class="rot">cores do sistema</p>${gradePaletas(c.paleta || PALETA_PADRAO)}</div>
+    <div class="macts tudo"><button class="btn" type="submit">começar</button></div>
+   </form>`, { largura: 640, onOpen: (box, fechar) => {
+    if (!antes) { S.config.paleta = PALETA_PADRAO; }
+    const f = box.querySelector('#fbv'); if (!f) return;
+    f.onsubmit = e => {
+      e.preventDefault();
+      ['nome', 'artigo', 'idade', 'data'].forEach(k => c[k] = f[k].value.trim());
+      salvar(); fechar(); render(); toast('tudo pronto ♡');
+    };
+  } });
 }
 function restaurar(txt) {
   try { const d = JSON.parse(txt); if (!d.config || !d.convidados) throw 0; S = d; completar(); salvar(); location.hash = '#inicio'; render(); toast('cópia restaurada'); }
@@ -450,6 +510,8 @@ document.addEventListener('pz:atualizou', e => { const n = e.detail?.pendentes |
 window.addEventListener('hashchange', () => { if (!sess || /=/.test(location.hash)) return; const antes = rota; render(); if (!(antes.startsWith('presentes') && rota.startsWith('presentes') && antes === rota)) window.scrollTo(0, 0); });
 
 document.addEventListener('click', async e => {
+  const pl = e.target.closest('[data-paleta]'); if (pl) return escolherPaleta(pl.dataset.paleta);
+  if (e.target.closest('.mdl [data-a="tirar-foto"]')) { S.config.foto = ''; salvar(); const m = e.target.closest('.mdl'); m.querySelector('.f0').innerHTML = avatar(); e.target.closest('[data-a]').remove(); pintarNav(); return; }
   if (e.target.closest('.pz') || e.target.closest('.mdl')) return; // a lista de presentes cuida dos próprios cliques
   if (e.target.closest('#abrirMenu')) { document.body.classList.add('menu-aberto'); return; }
   if (document.body.classList.contains('menu-aberto') && !e.target.closest('.side')) { document.body.classList.remove('menu-aberto'); return; }
@@ -474,6 +536,8 @@ document.addEventListener('click', async e => {
   if (a === 'baixar') { baixar(`festa-${slugArq(S.config.nome || 'festa')}-copia-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(S, null, 1), 'application/json'); toast('cópia baixada'); return; }
   if (a === 'sair') { if (pendente) await enviar(); await sb.auth.signOut(); return; }
   if (a === 'senha') return PZ.pedirSenhaNova();
+  if (a === 'cores') return boasVindas(true);
+  if (a === 'tirar-foto') { S.config.foto = ''; salvar(); toast('foto tirada'); return render(); }
   if (a === 'zerar') { if (!conf2(b, 'clique de novo pra apagar')) return; const listas = S.listas, cfg = S.config; S = seed(); S.listas = listas; S.config = cfg; salvar(); toast('planejamento apagado'); return render(); }
 });
 document.addEventListener('input', e => {
@@ -489,6 +553,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const el = e.target;
+  if (el.id === 'fotoArq') { const mdl = el.closest('.mdl'); return trocarFoto(el.files[0], mdl || el.closest('form')).then(() => { if (!mdl) render(); }); }
   if (el.closest('.pz') || el.closest('.mdl')) return;
   const m = lerRota().split('/')[0];
   if (el.dataset.sel) { F[m].sel[el.dataset.sel] = el.value; return tabela(m); }
@@ -499,7 +564,7 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   if (e.target.id !== 'fcfg') return;
   e.preventDefault(); const f = e.target;
-  ['nome', 'idade', 'data', 'hora', 'local', 'endereco'].forEach(k => S.config[k] = f[k].value.trim());
+  ['nome', 'artigo', 'idade', 'data', 'hora', 'local', 'endereco'].forEach(k => S.config[k] = f[k].value.trim());
   S.config.orcamento = f.orcamento.value.trim() ? num(f.orcamento.value) : '';
   salvar(); toast('salvo'); render();
 });
@@ -507,9 +572,11 @@ document.addEventListener('submit', e => {
 /* ---------- entrar ---------- */
 function telaEntrar(modo = 'entrar', aviso = '') {
   const criar = modo === 'criar';
-  document.title = 'Festa do Theo';
+  document.title = 'Festa infantil · organização';
+  let ult = null; try { ult = localStorage.getItem(ULTIMA); } catch (e) {}
+  aplicarPaleta(ult || PALETA_PADRAO);
   document.getElementById('raiz').innerHTML = `<div class="entrar"><div class="box">
-   <div class="av"><img src="${FOTO}" alt=""></div><h1>Festa do Theo</h1><p class="sub">organização do 1 aninho e lista de presentes</p>
+   <div class="av"><span class="ini-av">${IC.balao}</span></div><h1>Festa infantil</h1><p class="sub">organização da festa e lista de presentes</p>
    <form id="fl" autocomplete="on">
     <label class="f">e-mail<input type="email" name="email" required autocomplete="email"></label>
     <label class="f">senha<input type="password" name="senha" required minlength="6" autocomplete="${criar ? 'new-password' : 'current-password'}"></label>
@@ -541,8 +608,10 @@ function telaEntrar(modo = 'entrar', aviso = '') {
 async function entrou() {
   document.getElementById('raiz').innerHTML = '<div class="entrar"><p class="nota">carregando…</p></div>';
   await carregarFesta();
+  pintarPaleta();
   if (/=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#inicio');
   moldura(); render(); pintarSalvo();
+  if (!S.config.paleta && estado !== 'erro') boasVindas(false); // primeira vez nesta conta
 }
 sb.auth.onAuthStateChange((ev, s) => {
   const antes = sess?.user?.id || null, agora = s?.user?.id || null; sess = s; PZ.definirSessao(s);

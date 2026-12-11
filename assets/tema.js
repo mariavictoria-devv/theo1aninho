@@ -4,11 +4,17 @@
 export const PADRAO = { principal: '#1f3d6b', destaque: '#f3c13a', fundo: '#f5f3ee', fonte_titulo: 'Fredoka', fonte_texto: 'Figtree' };
 
 export const PALETAS = [
-  { nome: 'festa', principal: '#1f3d6b', destaque: '#f3c13a', fundo: '#f5f3ee' },
+  { nome: 'festa', principal: '#1f3d6b', destaque: '#f3c13a', fundo: '#f5f3ee', faixa: ['#3b7dd8', '#f3c13a', '#de4f35', '#a5653a'] },
   { nome: 'céu azul', principal: '#1d4f8a', destaque: '#8cc4f0', fundo: '#eef4fa' },
   { nome: 'chapéu de cowboy', principal: '#4a2a17', destaque: '#c98a4b', fundo: '#f5efe6' },
   { nome: 'vermelho e amarelo', principal: '#7a1f14', destaque: '#f3c13a', fundo: '#f7f1e8' },
   { nome: 'grama', principal: '#24452c', destaque: '#8fc96b', fundo: '#f0f4ec' },
+  { nome: 'lilás', principal: '#5b3f8c', destaque: '#c9b6ec', fundo: '#f5f1fb' },
+  { nome: 'rosa', principal: '#8a2f5a', destaque: '#f5b3cc', fundo: '#fcf2f6' },
+  { nome: 'laranja', principal: '#8a3d12', destaque: '#f7a85c', fundo: '#fdf4ec' },
+  { nome: 'amarelo', principal: '#6b5410', destaque: '#f3c13a', fundo: '#fcf7e8' },
+  { nome: 'menta', principal: '#155e63', destaque: '#9de0d6', fundo: '#eff8f6' },
+  { nome: 'colorido', principal: '#2b2a5e', destaque: '#f3c13a', fundo: '#f7f4ef', faixa: ['#e46a9c', '#f3c13a', '#3fb6b0', '#9b7fd4'] },
   { nome: 'neutro', principal: '#1c1b19', destaque: '#d9d4ca', fundo: '#f4f3f0' },
 ];
 
@@ -52,6 +58,13 @@ export function normalizar(t) {
   return { principal: hex(t.principal) || PADRAO.principal, destaque: hex(t.destaque) || PADRAO.destaque, fundo: hex(t.fundo) || PADRAO.fundo, fonte_titulo: titulo, fonte_texto: texto };
 }
 
+function faixa(t) {
+  const pl = PALETAS.find(p => p.faixa && p.principal === t.principal && p.destaque === t.destaque && p.fundo === t.fundo);
+  if (pl) return pl.faixa;
+  const P = t.principal, A = t.destaque, B = '#ffffff';
+  return [misturar(P, B, .35), A, misturar(A, P, .35), misturar(A, B, .45)];
+}
+
 // todas as variáveis de cor e fonte que o CSS usa, calculadas a partir das 3 cores escolhidas
 export function variaveis(tema) {
   const t = normalizar(tema), P = t.principal, A = t.destaque, F = t.fundo, B = '#ffffff';
@@ -65,6 +78,8 @@ export function variaveis(tema) {
     '--sobre-ink': contraste(P, B) >= 3 ? '#ffffff' : '#111111',
     '--serif': `"${ft.nome}",Georgia,${ft.tipo === 'cursive' ? 'cursive' : 'serif'}`,
     '--sans': `"${fx.nome}",system-ui,${fx.tipo}`,
+    // faixa colorida do topo: a da paleta, se tiver; senão, tons das duas cores escolhidas
+    ...Object.fromEntries(faixa(t).map((c, i) => ['--f' + (i + 1), c])),
   };
 }
 

@@ -1,7 +1,7 @@
 import { sb } from './config.js';
 import { esc, num, brl, safeUrl, dataLonga, diasAte, toast, copiar, modal, msgErro } from './comum.js';
 import { pixCopiaECola, qrSvg } from './pix.js';
-import { aplicarTema } from './tema.js';
+import { aplicarTema } from './tema.js?v=20261211';
 
 const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC = {
@@ -37,22 +37,25 @@ async function iniciar() {
 
 const escolhidoTodo = p => p.tipo !== 'vaquinha' && p.escolhidos >= p.quantidade;
 const vaqCompleta = p => p.tipo === 'vaquinha' && Number(p.confirmado) >= Number(p.valor || 0);
-const FOTO = new URL('theo.png', import.meta.url).href;
+const FOTO_THEO = new URL('theo.png', import.meta.url).href;
+// capa enviada; a lista do Theo continua com a foto dele; senão, a inicial do nome
+const fotoDe = l => safeUrl(l.capa_url) || (/\btheo\b/i.test(l.casal || '') ? FOTO_THEO : '');
+const inicialDe = l => { const t = String(l.casal || l.titulo || '').trim(), m = t.match(/\bd[aeo]s?\s+(\S)/i); return ((m ? m[1] : t.charAt(0)) || '♡').toUpperCase(); };
 
 function desenhar() {
   const l = D.lista, d = diasAte(l.data_evento);
-  const foto = safeUrl(l.capa_url) || FOTO;
+  const foto = fotoDe(l), ini = esc(inicialDe(l));
   const mapa = safeUrl(l.mapa_url) || (l.endereco ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.endereco)}` : '');
   const nome = esc(l.casal || l.titulo);
   app.innerHTML = `<div class="pagina">
   <header class="barra-topo">
-   <span class="marca"><img src="${esc(foto)}" alt="">${nome}</span>
+   <span class="marca">${foto ? `<img src="${esc(foto)}" alt="">` : `<span class="ini-m">${ini}</span>`}${nome}</span>
    <nav><a href="#presentes">presentes</a><a href="#presenca">presença</a></nav>
   </header>
 
   <section class="hero">
    <div class="faixa"><i></i><i></i><i></i><i></i></div>
-   <div class="av"><img src="${esc(foto)}" alt=""></div>
+   <div class="av">${foto ? `<img src="${esc(foto)}" alt="">` : `<span class="ini-g">${ini}</span>`}</div>
    <div class="selos"><span class="selo">${esc(l.tipo)}</span>${d !== null && d > 0 ? `<span class="selo cd">faltam ${d} ${d === 1 ? 'dia' : 'dias'}</span>` : d === 0 ? '<span class="selo cd">é hoje!</span>' : ''}</div>
    <h1>${nome}</h1>
    ${l.descricao ? `<p class="boas">${esc(l.descricao)}</p>` : ''}

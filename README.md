@@ -1,4 +1,6 @@
-# Festa do Theo · 1 aninho
+# Festa infantil · organização e lista de presentes
+
+Um sistema só pra várias festas: cada família cria a sua conta e tem a própria festa (nome, foto, cores e lista). A festa do Theo continua na conta da Gabi.
 
 Dois sites ligados ao mesmo banco de dados (o mesmo Supabase do site do casamento da Rafa):
 
@@ -7,13 +9,13 @@ Dois sites ligados ao mesmo banco de dados (o mesmo Supabase do site do casament
 
 ## Endereços (depois de ligar o GitHub Pages)
 
-- Sistema: `https://mariavictoria-devv.github.io/theo1aninho/`
-- Lista: `https://mariavictoria-devv.github.io/theo1aninho/lista/?l=...`
+- Sistema: `https://mariavictoria-devv.github.io/festainfantil/`
+- Lista: `https://mariavictoria-devv.github.io/festainfantil/lista/?l=...`
 
 ## Como colocar no ar (uma vez só)
 
 1. **Banco**: no Supabase, **SQL Editor → New query**, cole o conteúdo de `supabase/festa.sql` e clique em **Run**. (As tabelas da lista de presentes já existem por causa do site do casamento.)
-2. **Login**: em **Authentication → URL Configuration → Redirect URLs**, adicione `https://mariavictoria-devv.github.io/theo1aninho/`.
+2. **Login**: em **Authentication → URL Configuration → Redirect URLs**, adicione `https://mariavictoria-devv.github.io/festainfantil/`.
 3. **Publicar**: no GitHub, **Settings → Pages → Deploy from a branch → main → /(root) → Save**.
 4. Abra o sistema, crie a conta (ou entre), e em **Lista de presentes → Resumo** crie a lista.
 
@@ -22,7 +24,8 @@ Dois sites ligados ao mesmo banco de dados (o mesmo Supabase do site do casament
 - `index.html`, `assets/festa.js`, `assets/sistema.css`: sistema da festa
 - `assets/presentes.js`, `assets/presentes.css`: área da lista de presentes dentro do sistema
 - `lista/index.html`, `assets/lista.js`, `assets/lista.css`: site dos convidados
-- `assets/theo.png`: foto do Theo (menu, login e topo da lista)
-- `assets/tema.js`: cores e fontes da lista (padrão: cores da festa)
+- `assets/paletas.js`: paletas de cores do sistema (toy story é a padrão). Cada conta escolhe a sua no primeiro acesso, em Ajustes ou no botão de cores do topo
+- `assets/theo.png`: foto do Theo (usada só na festa e na lista do Theo; as outras festas enviam a foto em Ajustes)
+- `assets/tema.js`: cores e fontes do site dos convidados (padrão: cores da festa)
 - `supabase/festa.sql`: tabela do planejamento da festa
 - `supabase/presenca.sql`: confirmação com acompanhantes e entrada por nome + telefone (é o mesmo SQL do site da Rafa; se já rodou lá, não precisa rodar de novo)
